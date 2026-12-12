@@ -4,7 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FF5A1F" />
-  <meta name="description" content="PESANIN: simulator pesan makanan online. Pesanan tidak benar-benar dikirim." />
+  <meta name="description" content="PESANIN adalah simulator pesan antar makanan dan minuman: 1000 outlet, voucher, pelacakan driver, dan chat. Hanya simulasi, tidak ada pesanan atau uang asli." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PESANIN" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="PESANIN — Simulasi Pemesanan Makanan &amp; Minuman" />
+  <meta property="og:description" content="PESANIN adalah simulator pesan antar makanan dan minuman: 1000 outlet, voucher, pelacakan driver, dan chat. Hanya simulasi, tidak ada pesanan atau uang asli." />
+  <!-- GANTI domain di bawah dengan alamat website kamu setelah dipublish (harus URL absolut) -->
+  <meta property="og:image" content="https://GANTI-DOMAIN-KAMU/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="PESANIN: simulator pesan antar makanan dan minuman" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PESANIN — Simulasi Pemesanan Makanan &amp; Minuman" />
+  <meta name="twitter:description" content="PESANIN adalah simulator pesan antar makanan dan minuman: 1000 outlet, voucher, pelacakan driver, dan chat. Hanya simulasi, tidak ada pesanan atau uang asli." />
+  <meta name="twitter:image" content="https://GANTI-DOMAIN-KAMU/og-image.jpg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -372,26 +387,40 @@
   function getOutletMenu(outlet) {
     const rng = mulberry32(outlet.id * 7919 + 1337);
     const brand = BRANDS.find(b => b.name === outlet.brandName) || BRANDS[0];
-    const basePool = CATEGORY_TEMPLATES[outlet.category] || CATEGORY_TEMPLATES['Cepat Saji'];
-    const combined = [];
-    const seen = new Set();
-
-    if (brand.sig) {
-      brand.sig.forEach(item => {
-        if (!seen.has(item.n)) {
-          seen.add(item.n);
-          combined.push(item);
-        }
-      });
-    }
-    basePool.forEach(item => {
-      if (!seen.has(item.n)) {
-        seen.add(item.n);
-        combined.push(item);
-      }
+    // Katalog 55 produk unik = 45 inti per kategori + 10 pendamping yang dijual di semua toko.
+    const CORE = {
+      'Cepat Saji': ['Crispy Chicken Rice', 'Classic Beef Burger', 'Creamy Carbonara', 'Pepperoni Slice', 'French Fries', 'Cheeseburger Roti Wijen'],
+      'Kopi': ['Es Kopi Susu Gula Aren', 'Hot Caffe Latte', 'Black Americano', 'Roti Bakar Cokelat Keju'],
+      'Minuman': ['Brown Sugar Boba Milk', 'Mango Yakult Breeze', 'Strawberry Milk Boba', 'Matcha Cheese Foam'],
+      'Roti & Kue': ['Glazed Donut Box (3pcs)', 'Almond Butter Croissant', 'Soft Milk Bun', 'Red Velvet Slice Cake'],
+      'Dessert': ['Fluffy Berry Pancake', 'Fudgy Choco Brownies', 'Cheese Cake Slice', 'Martabak Manis Mini'],
+      'Nusantara': ['Sate Ayam Bumbu Kacang', 'Nasi Rendang + Telur Balado', 'Soto Ayam Lamongan', 'Udang Saus Padang', 'Gurame Asam Manis', 'Nasi Telur Dadar Sambal'],
+      'Ayam & Bebek': ['Ayam Geprek Sambal Bawang', 'Nasi Telur Krispi Sambal', 'Ayam Bakar Kremes', 'Soto Ayam Kampung', 'Ayam Geprek Sambal Matah'],
+      'Mie & Bakso': ['Mie Ayam Bakso Urat', 'Bakso Kuah Kaldu Spesial', 'Mie Pedas Manis', 'Pangsit Goreng Udang'],
+      'Jepang': ['Chicken Katsu Curry Bowl', 'Tonkotsu Ramen Spesial', 'Salmon Nigiri Set (6pcs)', 'Pan-Seared Gyoza (5pcs)'],
+      'Korea': ['Spicy Tteokbokki + Odeng', 'K-Chicken Yangnyeom', 'Ramyeon Keju Telur', 'Kimbap Beef']
+    };
+    const COMPANION = ['Cheesy Fries', 'Ice Lemon Tea', 'Es Teh Manis Jumbo', 'Es Jeruk Peras', 'Classic Jasmine Tea',
+      'Caramel Latte', 'Choco Donut', 'Dark Choco Brownies', 'Butter Croissant', 'Vanilla Cone'];
+    const lookup = {};
+    Object.keys(CATEGORY_TEMPLATES).forEach(c => CATEGORY_TEMPLATES[c].forEach(i => { lookup[i.n] = i; }));
+    [
+      { n: 'French Fries', p: 22000, svg: 'kentang', mc: 'Dessert' },
+      { n: 'Cheeseburger Roti Wijen', p: 45000, svg: 'burger', mc: 'Makanan Utama' },
+      { n: 'Ayam Geprek Sambal Matah', p: 27000, svg: 'ayam', mc: 'Makanan Utama' },
+      { n: 'Gurame Asam Manis', p: 52000, svg: 'udang', mc: 'Makanan Utama' },
+      { n: 'Nasi Telur Dadar Sambal', p: 21000, svg: 'nasi_telur', mc: 'Makanan Utama' }
+    ].forEach(i => { lookup[i.n] = i; });
+    const coreNames = CORE[outlet.category] || CORE['Cepat Saji'];
+    const combined = coreNames.map(n => lookup[n]).filter(Boolean);
+    const comp = COMPANION.map(n => lookup[n]).filter(Boolean);
+    const drinks = comp.filter(i => i.mc === 'Minuman').sort(() => rng() - 0.5);
+    const others = comp.filter(i => i.mc !== 'Minuman').sort(() => rng() - 0.5);
+    [drinks[0], others[0], rng() < 0.5 ? drinks[1] : others[1]].forEach(i => {
+      if (i && combined.indexOf(i) === -1) combined.push(i);
     });
 
-    const targetCount = 8 + Math.floor(rng() * 5); // 8 - 12 menu
+    const targetCount = combined.length + 1;
     const menus = [];
     for (let idx = 0; idx < Math.min(targetCount - 1, combined.length); idx++) {
       const tpl = combined[idx];
@@ -467,7 +496,7 @@
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
-  function renderFoodSvg(type, brandName, brandColor, brandAccent, sizeClass) {
+  function renderFoodSvgBase(type, brandName, brandColor, brandAccent, sizeClass) {
     const color = brandColor || '#FF5A1F';
     const accent = brandAccent || '#FFF7ED';
     const wordmark = esc((brandName || 'PESANIN').slice(0, 10).toUpperCase());
@@ -811,6 +840,73 @@
         ${tag}
       </svg>
     `;
+  }
+
+  // Foto produk (folder images/). Produk tanpa foto tetap memakai ilustrasi SVG.
+  const PRODUCT_PHOTOS = {
+    'Ayam Bakar Kremes': 'ayam-bakar-kremes.jpg',
+    'Ayam Geprek Sambal Bawang': 'ayam-geprek-sambal-bawang.jpg',
+    'Es Teh Manis Jumbo': 'es-teh-manis-jumbo.jpg',
+    'Fudgy Choco Brownies': 'fudgy-choco-brownies.jpg',
+    'Cheesy Fries': 'cheesy-fries.jpg',
+    'Creamy Carbonara': 'creamy-carbonara.jpg',
+    'Crispy Chicken Rice': 'crispy-chicken-rice.jpg',
+    'Classic Beef Burger': 'classic-beef-burger.jpg',
+    'Soto Ayam Kampung': 'soto-ayam-kampung.jpg',
+    'Nasi Telur Krispi Sambal': 'nasi-telur-krispi-sambal.jpg',
+    'Pangsit Goreng Udang': 'pangsit-goreng-udang.jpg',
+    'Mie Pedas Manis': 'mie-pedas-manis.jpg',
+    'Mie Ayam Bakso Urat': 'mie-ayam-bakso-urat.jpg',
+    'Bakso Kuah Kaldu Spesial': 'bakso-kuah-kaldu-spesial.jpg',
+    'Spicy Tteokbokki + Odeng': 'spicy-tteokbokki-odeng.jpg',
+    'Ramyeon Keju Telur': 'ramyeon-keju-telur.jpg',
+    'Kimbap Beef': 'kimbap-beef.jpg',
+    'K-Chicken Yangnyeom': 'k-chicken-yangnyeom.jpg',
+    'Roti Bakar Cokelat Keju': 'roti-bakar-cokelat-keju.jpg',
+    'Hot Caffe Latte': 'hot-caffe-latte.jpg',
+    'Es Kopi Susu Gula Aren': 'es-kopi-susu-gula-aren.jpg',
+    'Black Americano': 'black-americano.jpg',
+    'Tonkotsu Ramen Spesial': 'tonkotsu-ramen-spesial.jpg',
+    'Salmon Nigiri Set (6pcs)': 'salmon-nigiri-set-6pcs.jpg',
+    'Pan-Seared Gyoza (5pcs)': 'pan-seared-gyoza-5pcs.jpg',
+    'Chicken Katsu Curry Bowl': 'chicken-katsu-curry-bowl.jpg',
+    'Martabak Manis Mini': 'martabak-manis-mini.jpg',
+    'Fluffy Berry Pancake': 'fluffy-berry-pancake.jpg',
+    'Cheese Cake Slice': 'cheese-cake-slice.jpg',
+    'Pepperoni Slice': 'pepperoni-slice.jpg',
+    'Udang Saus Padang': 'udang-saus-padang.jpg',
+    'Strawberry Milk Boba': 'strawberry-milk-boba.jpg',
+    'Soto Ayam Lamongan': 'soto-ayam-lamongan.jpg',
+    'Soft Milk Bun': 'soft-milk-bun.jpg',
+    'Sate Ayam Bumbu Kacang': 'sate-ayam-bumbu-kacang.jpg',
+    'Red Velvet Slice Cake': 'red-velvet-slice-cake.jpg',
+    'Nasi Rendang + Telur Balado': 'nasi-rendang-telur-balado.jpg',
+    'Matcha Cheese Foam': 'matcha-cheese-foam.jpg',
+    'Mango Yakult Breeze': 'mango-yakult-breeze.jpg',
+    'Ice Lemon Tea': 'ice-lemon-tea.jpg',
+    'Glazed Donut Box (3pcs)': 'glazed-donut-box-3pcs.jpg',
+    'Es Jeruk Peras': 'es-jeruk-peras.jpg',
+    'Dark Choco Brownies': 'dark-choco-brownies.jpg',
+    'Classic Jasmine Tea': 'classic-jasmine-tea.jpg',
+    'Choco Donut': 'choco-donut.jpg',
+    'Caramel Latte': 'caramel-latte.jpg',
+    'Butter Croissant': 'butter-croissant.jpg',
+    'Brown Sugar Boba Milk': 'brown-sugar-boba-milk.jpg',
+    'Almond Butter Croissant': 'almond-butter-croissant.jpg',
+    'Vanilla Cone': 'vanilla-cone.jpg',
+    'French Fries': 'french-fries.jpg',
+    'Cheeseburger Roti Wijen': 'cheeseburger-roti-wijen.jpg',
+    'Ayam Geprek Sambal Matah': 'ayam-geprek-sambal-matah.jpg',
+    'Gurame Asam Manis': 'gurame-asam-manis.jpg',
+    'Nasi Telur Dadar Sambal': 'nasi-telur-dadar-sambal.jpg'
+  };
+  function renderFoodSvg(type, brandName, brandColor, brandAccent, sizeClass, productName) {
+    const svg = renderFoodSvgBase(type, brandName, brandColor, brandAccent, sizeClass);
+    const file = productName && PRODUCT_PHOTOS[productName];
+    if (!file) return svg;
+    return '<img src="images/' + file + '" alt="' + esc(productName) + '" loading="lazy" class="' + (sizeClass || '') +
+      ' object-cover rounded-xl flex-shrink-0" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'\'">' +
+      '<span style="display:none">' + svg + '</span>';
   }
 
   global.PesaninSvg = { renderFoodSvg };
@@ -2075,7 +2171,7 @@
               <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                 ${pastOrders.map(po => `
                   <button data-action="open-outlet" data-id="${po.outlet_id}" class="shrink-0 w-48 p-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-left flex items-center gap-2.5 shadow-sm">
-                    ${global.PesaninSvg.renderFoodSvg(po.items[0]?.svgType || 'burger', po.brandName, po.brandColor, null, 'w-12 h-12')}
+                    ${global.PesaninSvg.renderFoodSvg(po.items[0]?.svgType || 'burger', po.brandName, po.brandColor, null, 'w-12 h-12', po.items[0]?.name)}
                     <div class="min-w-0">
                       <div class="text-xs font-bold truncate">${po.outlet_name}</div>
                       <div class="text-[10px] text-slate-500 truncate">${po.items.length} item • ${fmtRp(po.total)}</div>
@@ -2283,7 +2379,7 @@
               const likes = global.PesaninDB.getMenuLikes(outlet.id, m.id, m.baseLikes);
               return `
                 <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex gap-3 items-center ${!avail ? 'opacity-60' : ''}">
-                  ${global.PesaninSvg.renderFoodSvg(m.svgType, outlet.brandName, outlet.brandColor, outlet.brandAccent, 'w-16 h-16')}
+                  ${global.PesaninSvg.renderFoodSvg(m.svgType, outlet.brandName, outlet.brandColor, outlet.brandAccent, 'w-16 h-16', m.name)}
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
                       ${m.isPaketHemat ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">PAKET HEMAT</span>` : ''}
@@ -3215,7 +3311,7 @@
       body = `
         <div class="space-y-3">
           <div class="flex gap-3 items-center">
-            ${global.PesaninSvg.renderFoodSvg(menu.svgType, outlet.brandName, outlet.brandColor, outlet.brandAccent, 'w-20 h-20')}
+            ${global.PesaninSvg.renderFoodSvg(menu.svgType, outlet.brandName, outlet.brandColor, outlet.brandAccent, 'w-20 h-20', menu.name)}
             <div>
               <div class="text-sm font-extrabold">${menu.name}</div>
               <div class="text-xs font-extrabold text-[#FF5A1F] mt-0.5">${fmtRp(menu.price)}</div>
